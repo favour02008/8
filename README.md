@@ -1,21 +1,17 @@
-# Cast Two — Native Android project
+# Cast Two
 
-This repository now contains a native Android Studio / Codemagic project (not the web preview).
+Simple native Android casting app. Built by Favour.
+
+## Features
+- Automatically scans the local Wi-Fi network for compatible DLNA/UPnP TVs when the app opens.
+- Scan TVs again at any time.
+- Select a detected TV.
+- Cast a video from the phone or enter a direct video URL.
+- Play, pause and stop controls.
+- Screen mirroring shortcut to Android's built-in wireless-display chooser.
+
+## Screen mirroring limitation
+Android controls Miracast / Wi-Fi Display discovery and pairing. Cast Two can open Android's wireless-display chooser, but Android does not provide a supported public API for a third-party app to silently connect to an arbitrary TV or bypass the system connection flow. Screen mirroring with sound depends on the phone supporting Miracast sender mode and the TV supporting the same protocol. The app does not use a TV browser for mirroring.
 
 ## Build
-- Android Gradle Plugin 8.7.3
-- JDK 17
-- compileSdk 35
-- minSdk 23
-- Application ID: com.favour.casttwo
-
-## Current native features
-- Native Android casting-settings launcher for wireless display / Miracast where the device exposes it.
-- Media file picker and Android share-sheet handoff to compatible TV receiver apps.
-- Dark Cast Two interface.
-
-## Important compatibility note
-Live mirroring with sound is delegated to Android's system casting implementation. It only works when the phone exposes a compatible wireless-display feature and the TV supports the same protocol. This project does not implement a proprietary Miracast sender or DLNA media renderer itself, and cannot guarantee that every Android device can mirror to an LG TV. Test on the target phone and 2016 LG TV before treating this as complete.
-
-## Codemagic
-Use a standard Android Gradle workflow with JDK 17 and build `:app:assembleDebug` (or `:app:assembleRelease` for a signed release).
+Use Java 17 and the included CodeMagic workflow (Mac mini M2). Build with `./gradlew clean assembleDebug`.
