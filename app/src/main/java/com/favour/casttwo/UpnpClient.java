@@ -32,7 +32,7 @@ public final class UpnpClient {
         s.close(); return out;
     }
     private static String header(String h,String n){for(String l:h.split("\\r?\\n")) if(l.toLowerCase(Locale.US).startsWith(n.toLowerCase(Locale.US)+":")) return l.substring(l.indexOf(':')+1).trim(); return null;}
-    private static String get(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();c.setConnectTimeout(3000);c.setReadTimeout(3000);try(InputStream in=c.getInputStream()){return new String(in.readAllBytes(),StandardCharsets.UTF_8);}}
+    private static String get(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();c.setConnectTimeout(3000);c.setReadTimeout(3000);try(InputStream in=c.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);return new String(out.toByteArray(),StandardCharsets.UTF_8);}}
     private static String text(Document d,String tag){NodeList n=d.getElementsByTagName(tag);return n.getLength()>0?n.item(0).getTextContent():null;}
     private static String service(Document d,String type){NodeList n=d.getElementsByTagName("service");for(int i=0;i<n.getLength();i++){Element e=(Element)n.item(i);Node st=e.getElementsByTagName("serviceType").item(0);Node cu=e.getElementsByTagName("controlURL").item(0);if(st!=null&&cu!=null&&type.equals(st.getTextContent()))return cu.getTextContent();}return null;}
     private static String resolve(String base,String path)throws Exception{return new URL(new URL(base),path).toString();}
