@@ -1,43 +1,19 @@
 package com.favour.casttwo;
 
-import android.app.Activity;
-import android.os.Bundle;
-import android.content.Intent;
-import android.net.Uri;
-import android.provider.Settings;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.*;
-import android.graphics.Color;
+import android.Manifest;import android.app.Activity;import android.content.*;import android.content.pm.PackageManager;import android.media.projection.MediaProjectionManager;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.view.Gravity;import android.widget.*;import androidx.appcompat.app.AppCompatActivity;import java.util.*;
 
-public class MainActivity extends Activity {
-  LinearLayout root; TextView status;
-  int purple=Color.rgb(185,162,255), bg=Color.rgb(16,15,21), panel=Color.rgb(27,25,34);
-  void note(String s){status.setText(s);}
-  @Override public void onCreate(Bundle b){super.onCreate(b); getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);build();}
-  TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,8,0,8);return t;}
-  void build(){
-    ScrollView scroll=new ScrollView(this); root=new LinearLayout(this);root.setOrientation(1);root.setPadding(24,24,24,24);root.setBackgroundColor(bg);scroll.addView(root);setContentView(scroll);
-    TextView brand=text("CAST TWO  •  WIRELESS CASTING",18,Color.WHITE);root.addView(brand);
-    TextView intro=text("Your screen, on the big screen.\nConnect to a compatible TV and share media or use Android's built-in screen casting.",15,Color.LTGRAY);root.addView(intro);
-    cardTitle("NEARBY DEVICES");
-    Button scan=button("Open TV / screen-cast settings");scan.setOnClickListener(v->openCastSettings());
-    root.addView(text("Android controls Miracast / wireless display discovery. Select your LG TV in the system panel if your phone and TV support the same casting standard.",12,Color.LTGRAY));
-    cardTitle("MEDIA CASTING");
-    Button choose=button("Choose video or audio");choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"video/*","audio/*"});i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);});
-    Button share=button("Share selected media to a TV app");share.setOnClickListener(v->note("Choose a media file first, then use Android's share menu to select a compatible TV receiver."));
-    cardTitle("LIVE SCREEN MIRRORING");
-    root.addView(text("Use Android's native wireless display / Cast feature. When the system offers your LG TV, choose it to mirror the phone. Sound is routed by Android and TV support.",14,Color.WHITE));
-    Button mirror=button("Start live screen mirroring");mirror.setOnClickListener(v->openCastSettings());
-    cardTitle("STATUS");status=text("Ready. Choose a casting option above.",13,purple);root.addView(status);
-    root.addView(text("Note: Availability depends on the phone manufacturer, Android version, Wi-Fi Direct / Miracast support, and TV model. This app opens the native Android casting interface; it does not force unsupported devices to mirror.",11,Color.LTGRAY));
-  }
-  void cardTitle(String s){TextView t=text(s,12,purple);t.setPadding(0,24,0,8);root.addView(t);}
-  Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(Color.rgb(22,19,29));b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(purple));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;root.addView(b,p);return b;}
-  void openCastSettings(){
-    Intent[] intents={new Intent("android.settings.WIFI_DISPLAY_SETTINGS"),new Intent(Settings.ACTION_CAST_SETTINGS),new Intent(Settings.ACTION_SETTINGS)};
-    for(Intent i:intents){try{startActivity(i);note("Opened Android casting settings. Select your TV if it appears.");return;}catch(Exception ignored){}}
-    note("Open Settings and search for Cast, Smart View, or Wireless display.");
-  }
-  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==10&&result==RESULT_OK&&data!=null){Uri uri=data.getData();if(uri!=null){Intent send=new Intent(Intent.ACTION_SEND);send.setDataAndType(uri,getContentResolver().getType(uri));send.putExtra(Intent.EXTRA_STREAM,uri);send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);try{startActivity(Intent.createChooser(send,"Cast media with"));note("Choose a compatible TV receiver.");}catch(Exception e){note("No compatible media-sharing app was found.");}}}}
+public class MainActivity extends AppCompatActivity{
+ private Spinner tvSpinner;private EditText url;private TextView status;private final ArrayList<UpnpClient.Renderer> devices=new ArrayList<>();private UpnpClient.Renderer selected;private LocalMediaServer server;private Uri selectedUri;private static final int PICK=20,MEDIA=21,MIRROR=22;
+ @Override public void onCreate(Bundle b){super.onCreate(b);buildUi();requestMedia();scanDevices();}
+ private void buildUi(){LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(28,28,28,28);TextView title=new TextView(this);title.setText("Cast");title.setTextSize(28);title.setGravity(Gravity.CENTER);root.addView(title,new LinearLayout.LayoutParams(-1,70));status=new TextView(this);status.setText("Ready");root.addView(status);tvSpinner=new Spinner(this);root.addView(tvSpinner,new LinearLayout.LayoutParams(-1,60));Button scan=new Button(this);scan.setText("Scan TVs");root.addView(scan);scan.setOnClickListener(v->scanDevices());url=new EditText(this);url.setHint("Direct video URL (optional)");root.addView(url,new LinearLayout.LayoutParams(-1,60));Button pick=new Button(this);pick.setText("Choose video from phone");root.addView(pick);pick.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("video/*");i.addCategory(Intent.CATEGORY_OPENABLE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,PICK);});Button cast=new Button(this);cast.setText("CAST TO TV");root.addView(cast);cast.setOnClickListener(v->castMedia());Button mirror=new Button(this);mirror.setText("SCREEN MIRROR");root.addView(mirror);mirror.setOnClickListener(v->startScreenMirror());Button stopMirror=new Button(this);stopMirror.setText("STOP MIRRORING");root.addView(stopMirror);stopMirror.setOnClickListener(v->stopScreenMirror());LinearLayout controls=new LinearLayout(this);Button play=new Button(this);play.setText("Play");Button pause=new Button(this);pause.setText("Pause");Button stop=new Button(this);stop.setText("Stop");controls.addView(play,new LinearLayout.LayoutParams(0,60,1));controls.addView(pause,new LinearLayout.LayoutParams(0,60,1));controls.addView(stop,new LinearLayout.LayoutParams(0,60,1));root.addView(controls);play.setOnClickListener(v->action("Play"));pause.setOnClickListener(v->action("Pause"));stop.setOnClickListener(v->action("Stop"));setContentView(root);}
+ private void requestMedia(){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_VIDEO},MEDIA);}
+ private void scanDevices(){status.setText("Scanning local network...");new Thread(()->{try{ArrayList<UpnpClient.Renderer> r=UpnpClient.discover(4000);runOnUiThread(()->{devices.clear();devices.addAll(r);String[] names=new String[r.size()];for(int i=0;i<r.size();i++)names[i]=r.get(i).name;tvSpinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names));status.setText(r.isEmpty()?"No DLNA TV found. Put phone and TV on same Wi-Fi.":r.size()+" TV(s) found");});}catch(Exception e){runOnUiThread(()->status.setText("Scan failed: "+e.getMessage()));}}).start();}
+ private void castMedia(){if(devices.isEmpty()){toast("Scan and select a TV first");return;}selected=devices.get(tvSpinner.getSelectedItemPosition());String u=url.getText().toString().trim();if(selectedUri!=null){new Thread(()->{try{if(server!=null)server.stop();server=new LocalMediaServer(this,selectedUri);server.start();sendUri(server.getUrl());}catch(Exception e){toast("Local server: "+e.getMessage());}}).start();}else if(!u.isEmpty())sendUri(u);else toast("Choose a video or enter a direct video URL");}
+ private void sendUri(String u){new Thread(()->{try{UpnpClient.setUri(selected,u);UpnpClient.play(selected);runOnUiThread(()->status.setText("Casting to "+selected.name));}catch(Exception e){toast("Cast error: "+e.getMessage());}}).start();}
+ private void action(String a){if(selected==null){toast("Select a TV first");return;}new Thread(()->{try{UpnpClient.action(selected,a);}catch(Exception e){toast(e.getMessage());}}).start();}
+ private void startScreenMirror(){try{startActivity(new Intent(Settings.ACTION_CAST_SETTINGS));status.setText("Choose your TV in Android wireless display.");}catch(Exception e){toast("Wireless display is not available on this phone.");}}
+ private void stopScreenMirror(){status.setText("Disconnect from the wireless-display panel to stop mirroring.");}
+ @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==MIRROR){status.setText("Use Android wireless display to connect or disconnect.");return;}if(r==PICK&&c==Activity.RESULT_OK&&d!=null){selectedUri=d.getData();try{getContentResolver().takePersistableUriPermission(selectedUri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}url.setText("");status.setText("Video selected. Tap CAST TO TV.");}}
+ @Override protected void onDestroy(){if(server!=null)server.stop();super.onDestroy();}
+ private void toast(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_LONG).show());}
 }
