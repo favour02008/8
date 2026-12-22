@@ -1,15 +1,21 @@
-# Cast Two
+# Cast Two — Native Android project
 
-Cast Two is a responsive web preview for the planned Android TV-casting app.
+This repository now contains a native Android Studio / Codemagic project (not the web preview).
 
-## Web preview
-Open the deployed preview: https://cast-two-o9yghn.v2.appdeploy.ai/
+## Build
+- Android Gradle Plugin 8.7.3
+- JDK 17
+- compileSdk 35
+- minSdk 23
+- Application ID: com.favour.casttwo
 
-## Current web-preview scope
-- Dark responsive interface based on the supplied LG Cast reference.
-- Media file selection and direct media URL field.
-- TV-discovery guidance and playback-control UI.
-- Optional browser screen preview using the browser's screen-capture permission.
+## Current native features
+- Native Android casting-settings launcher for wireless display / Miracast where the device exposes it.
+- Media file picker and Android share-sheet handoff to compatible TV receiver apps.
+- Dark Cast Two interface.
 
-## Important limitation
-The web preview does not discover DLNA/Miracast TVs, transmit media to a TV, or mirror an Android phone's system screen/audio. Those require a native Android implementation and compatible TV receiver support. The browser preview is not a completed native casting app.
+## Important compatibility note
+Live mirroring with sound is delegated to Android's system casting implementation. It only works when the phone exposes a compatible wireless-display feature and the TV supports the same protocol. This project does not implement a proprietary Miracast sender or DLNA media renderer itself, and cannot guarantee that every Android device can mirror to an LG TV. Test on the target phone and 2016 LG TV before treating this as complete.
+
+## Codemagic
+Use a standard Android Gradle workflow with JDK 17 and build `:app:assembleDebug` (or `:app:assembleRelease` for a signed release).
