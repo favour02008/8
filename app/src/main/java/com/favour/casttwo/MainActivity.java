@@ -21,14 +21,14 @@ public class MainActivity extends Activity {
     TextView brand=text("CAST TWO  •  WIRELESS CASTING",18,Color.WHITE);root.addView(brand);
     TextView intro=text("Your screen, on the big screen.\nConnect to a compatible TV and share media or use Android's built-in screen casting.",15,Color.LTGRAY);root.addView(intro);
     cardTitle("NEARBY DEVICES");
-    Button scan=button("Open TV / screen-cast settings");root.addView(scan);scan.setOnClickListener(v->openCastSettings());
+    Button scan=button("Open TV / screen-cast settings");scan.setOnClickListener(v->openCastSettings());
     root.addView(text("Android controls Miracast / wireless display discovery. Select your LG TV in the system panel if your phone and TV support the same casting standard.",12,Color.LTGRAY));
     cardTitle("MEDIA CASTING");
-    Button choose=button("Choose video or audio");root.addView(choose);choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"video/*","audio/*"});i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);});
-    Button share=button("Share selected media to a TV app");root.addView(share);share.setOnClickListener(v->note("Choose a media file first, then use Android's share menu to select a compatible TV receiver."));
+    Button choose=button("Choose video or audio");choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"video/*","audio/*"});i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);});
+    Button share=button("Share selected media to a TV app");share.setOnClickListener(v->note("Choose a media file first, then use Android's share menu to select a compatible TV receiver."));
     cardTitle("LIVE SCREEN MIRRORING");
     root.addView(text("Use Android's native wireless display / Cast feature. When the system offers your LG TV, choose it to mirror the phone. Sound is routed by Android and TV support.",14,Color.WHITE));
-    Button mirror=button("Start live screen mirroring");root.addView(mirror);mirror.setOnClickListener(v->openCastSettings());
+    Button mirror=button("Start live screen mirroring");mirror.setOnClickListener(v->openCastSettings());
     cardTitle("STATUS");status=text("Ready. Choose a casting option above.",13,purple);root.addView(status);
     root.addView(text("Note: Availability depends on the phone manufacturer, Android version, Wi-Fi Direct / Miracast support, and TV model. This app opens the native Android casting interface; it does not force unsupported devices to mirror.",11,Color.LTGRAY));
   }
