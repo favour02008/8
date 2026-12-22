@@ -1,0 +1,19 @@
+workflows:
+  cast-two-android:
+    name: Cast Two Android APK
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      vars:
+        GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g"
+    scripts:
+      - name: Show Java and Gradle setup
+        script: |
+          java -version
+          chmod +x ./gradlew
+          ./gradlew --version
+      - name: Build debug APK
+        script: |
+          ./gradlew clean assembleDebug
+    artifacts:
+      - app/build/outputs/**/*.apk
